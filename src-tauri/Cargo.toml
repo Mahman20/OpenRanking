@@ -1,6 +1,6 @@
 [package]
 name = "openranking"
-version = "1.2.0"
+version = "1.2.1"
 description = "Rate how hard your ideas are, with AI."
 license = "MIT"
 edition = "2021"

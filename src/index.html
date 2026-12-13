@@ -370,6 +370,15 @@ function drawSeg(){$('seg').innerHTML=levels.map((l,i)=>`<button type="button" d
 $('seg').addEventListener('click',e=>{const b=e.target.closest('button');if(b){level=+b.dataset.i;drawSeg()}});
 drawSeg();
 
+// Small models name or shape things in their own way: accept the common variants.
+function normSteps(r){
+  let v=r.steps??r.first_steps??r.firstSteps??r.next_steps??r.nextSteps??r.step??r.plan;
+  if(typeof v==='string')v=v.split(/\n|(?:^|\s)\d+[.)]\s/).map(x=>x.trim()).filter(Boolean);
+  if(v&&!Array.isArray(v)&&typeof v==='object')v=Object.values(v);
+  if(!Array.isArray(v))return [];
+  return v.map(x=>typeof x==='string'?x:(x&&[x.text,x.description,x.title,x.action,x.step,...Object.values(x)].find(y=>typeof y==='string'))||'')
+          .map(x=>String(x).replace(/^\s*\d+[.)]\s*/,'').trim()).filter(Boolean).slice(0,6);
+}
 const clamp=n=>Math.max(1,Math.min(10,Math.round(+n)||1));
 function show(r,isSample){
   $('score').innerHTML=`${esc(r.score)}<small>/10</small>`;
@@ -379,7 +388,8 @@ function show(r,isSample){
   requestAnimationFrame(()=>document.querySelectorAll('.fill').forEach(f=>f.style.width=f.dataset.w+'%'));
   $('why').textContent=r.why||'';
   $('tAi').textContent=r.aiTime||'?';$('tReal').textContent=r.realTime||'?';
-  $('steps').innerHTML=(r.steps||[]).map(s=>`<li>${esc(s)}</li>`).join('');
+  const st=normSteps(r);
+  $('steps').innerHTML=st.length?st.map(s=>`<li>${esc(s)}</li>`).join(''):'<li>No steps this time. Press Rate it again.</li>';
   $('note').textContent=isSample?'Sample result. Type your own idea and press Rate it.':`Rated for skill: ${levels[r.level!=null?r.level:1]} · ${r.by||''}. Time is a guess.`;
 }
 function drawHist(){
@@ -418,7 +428,8 @@ Shift about 1-2 points harder for "New to it" and 1-2 easier for "Pro".
 Idea: """${idea}"""
 
 Answer with ONLY this JSON, nothing else:
-{"score":n,"verdict":"3-5 word plain verdict","parts":{"skill":n,"time":n,"money":n,"tools":n,"risk":n},"why":"one or two short sentences on what makes it hard or easy","aiTime":"honest optimistic time like 3 days or 2 months","steps":["first step","second step","third step","fourth step"]}`;
+{"score":n,"verdict":"3-5 word plain verdict","parts":{"skill":n,"time":n,"money":n,"tools":n,"risk":n},"why":"one or two short sentences on what makes it hard or easy","aiTime":"honest optimistic time like 3 days or 2 months","steps":["first step","second step","third step","fourth step"]}
+The "steps" list is required: always give exactly 4 short, concrete steps as plain strings.`;
 }
 
 $('f').addEventListener('submit',async e=>{
@@ -430,6 +441,14 @@ $('f').addEventListener('submit',async e=>{
   try{
     const r=pullJson(await askAI(buildPrompt(idea)));
     if(r.score==null)throw new Error('The AI answer had no score. Try again.');
+    r.steps=normSteps(r);
+    if(!r.steps.length){
+      $('go').textContent='Getting steps…';
+      try{
+        const x=pullJson(await askAI(`Give the first 4 practical steps to do this, for someone with skill "${levels[level]}".\nIdea: """${idea}"""\nAnswer with ONLY this JSON: {"steps":["step one","step two","step three","step four"]}`));
+        r.steps=normSteps(x);
+      }catch(e){}
+    }
     r.score=clamp(r.score);
     r.idea=idea;r.level=level;r.t=Date.now();r.by=`${NAMES[cfg.prov]} ${cfg.model}`;
     r.realTime=stretch(r.aiTime);
