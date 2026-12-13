@@ -1,0 +1,95 @@
+# OpenRanking
+
+**How hard is your idea?** Type an idea, pick your skill level, and an AI rates it from 1 to 10.
+
+You get:
+- A score from 1 (easy) to 10 (very hard)
+- Bars for **skill, time, money, tools, risk**
+- An AI time guess, plus a "real" guess (×2.5, because AI is always too hopeful)
+- Four first steps
+- A saved list of your ideas, easiest first
+
+Works with **local AI** (Ollama, LM Studio, llama.cpp) or **Claude** with your own API key. No account, no server. Everything stays on your computer.
+
+## Download
+
+Go to [Releases](../../releases) and grab the file for your system:
+
+| System | File |
+|---|---|
+| Windows | `OpenRanking_x.x.x_x64-setup.exe` |
+| Linux | `.AppImage` (any distro) or `.deb` (Ubuntu/Debian) |
+
+Linux AppImage: `chmod +x OpenRanking*.AppImage` then run it.
+
+## Pick an AI
+
+Open **AI settings** in the app.
+
+### Ollama (free, local)
+1. Install from [ollama.com](https://ollama.com)
+2. Get a model: `ollama pull llama3.2` (or `qwen2.5:7b` for better scores)
+3. In the app: provider **Ollama**, URL `http://localhost:11434`, model `llama3.2`
+4. Press **Test connection**
+
+The desktop app talks to Ollama directly, so you do **not** need `OLLAMA_ORIGINS`.
+
+### LM Studio / llama.cpp / any OpenAI-style server
+Provider **OpenAI-style server**, URL like `http://localhost:1234/v1`, and the model name your server shows.
+This also works with OpenAI itself (`https://api.openai.com/v1` + your key).
+
+### Claude
+Provider **Claude**, paste your API key from [console.anthropic.com](https://console.anthropic.com).
+Best and most steady scores. Costs a tiny bit per rating.
+
+> Your settings and API key are saved only on your computer (in the app's local storage).
+
+**Tip:** small models (3B and under) give scores that jump around. 7B+ is much better.
+
+## Run in a browser (no install)
+
+Just open `src/index.html` in a browser. In a browser, Ollama needs one setting so the page may talk to it:
+
+```bash
+# Windows (cmd)
+set OLLAMA_ORIGINS=*
+ollama serve
+
+# Linux / macOS
+OLLAMA_ORIGINS=* ollama serve
+```
+
+## Build it yourself
+
+Needs [Node.js](https://nodejs.org) and [Rust](https://rustup.rs). On Linux also:
+
+```bash
+sudo apt install libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+```
+
+Then:
+
+```bash
+npm install
+npm run dev     # run the app
+npm run build   # make the installer in src-tauri/target/release/bundle
+```
+
+## Make a release
+
+Push a version tag. GitHub Actions builds Windows and Linux and makes a Release:
+
+```bash
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+## How it works
+
+- `src/index.html` is the whole app: one HTML file, no framework.
+- `src-tauri/` wraps it as a desktop app with [Tauri](https://tauri.app) (small, about 5–10 MB).
+- The prompt uses a fixed rubric and example ideas with set scores, so ratings stay steady.
+
+## License
+
+MIT. Do what you want with it.

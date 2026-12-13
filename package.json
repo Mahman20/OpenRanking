@@ -1,0 +1,14 @@
+{
+  "name": "openranking",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Rate how hard your ideas are, with AI.",
+  "license": "MIT",
+  "scripts": {
+    "dev": "tauri dev",
+    "build": "tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2"
+  }
+}

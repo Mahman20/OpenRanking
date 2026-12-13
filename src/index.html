@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OpenRanking</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b0b0b);--ink:light-dark(#0b0b0b,#f2f2f2);--mint:#b8f5d0;--field:light-dark(#b8f5d0,#0b0b0b);--fieldink:light-dark(#0b0b0b,#b8f5d0);--line:light-dark(#e3e3e3,#2a2a2a);--soft:light-dark(#5c5c5c,#a8a8a8);--head:"Space Grotesk","Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:var(--head);line-height:1.05;margin:0}
+button,textarea,select,input{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:10px}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.small{font-size:13px;color:var(--soft)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+header{padding:24px 0 16px;display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+header h1{font-size:clamp(32px,6vw,52px)}
+header p{margin:8px 0 0;color:var(--soft);max-width:60ch}
+#provTag{font-size:13px;border:1px solid var(--line);border-radius:999px;padding:4px 12px;background:none;min-height:32px}
+
+details.settings{border:2px solid var(--ink);border-radius:12px;margin-bottom:18px}
+details.settings summary{padding:12px 16px;cursor:pointer;font-weight:600}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;padding:0 16px 16px}
+.sgrid label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600}
+.sgrid input,.sgrid select{padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-weight:400}
+.srow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:0 16px 16px}
+.srow button{border:2px solid var(--ink);background:var(--bg);padding:6px 14px;font-weight:600}
+#testOut{font-size:14px}
+
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border-top:2px solid var(--ink);border-bottom:2px solid var(--ink)}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
+.ask{padding:24px 24px 24px 0;display:flex;flex-direction:column;gap:14px}
+@media(max-width:820px){.ask{padding:22px 0}}
+.ask>label{font-weight:600;font-size:14px}
+textarea{width:100%;min-height:130px;padding:14px;border:2px solid var(--ink);border-radius:12px;background:var(--bg);resize:vertical}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{border:1px solid var(--line);background:var(--bg);padding:6px 12px;font-size:14px;min-height:36px;border-radius:999px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{flex:1 1 100px;border:2px solid var(--ink);background:var(--bg);font-weight:600}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.go{background:var(--ink);color:var(--bg);border:0;font-weight:700;font-size:18px;padding:12px;font-family:var(--head)}
+.go:disabled{opacity:.5;cursor:wait}
+#err{color:#c0262d;font-size:14px;min-height:1em;margin:0;white-space:pre-wrap}
+
+.result{background:var(--field);color:var(--fieldink);padding:24px;display:flex;flex-direction:column;gap:16px}
+@media (prefers-color-scheme:dark){.result{border-left:2px solid var(--mint)}}
+.num{font-size:clamp(88px,16vw,150px);font-weight:700}
+.num small{font-size:.3em;font-weight:500}
+.verdict{font-family:var(--head);font-size:24px;font-weight:700;margin:0 0 10px}
+#idea{margin:0;font-size:15px;opacity:.8}
+.bars{display:grid;gap:8px}
+.bar{display:grid;grid-template-columns:70px minmax(0,1fr) 28px;align-items:center;gap:10px;font-size:14px}
+.track{height:12px;border:1.5px solid currentColor;border-radius:6px;overflow:hidden}
+.fill{height:100%;background:currentColor;width:0;transition:width .6s}
+.time{border-top:1.5px solid currentColor;padding-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.time span{font-size:13px;opacity:.8}
+.time b{display:block;font-family:var(--head);font-size:22px}
+ol{margin:0;padding-left:20px}
+#why{margin:0}
+#note{font-size:13px;opacity:.75}
+
+.hist{padding:28px 0 48px}
+.hist h2{font-size:28px;margin-bottom:12px}
+.row{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.row .s{font-family:var(--head);font-size:28px;font-weight:700}
+.row .mini{height:8px;background:var(--line);border-radius:4px;margin-top:6px;overflow:hidden}
+.row .mini i{display:block;height:100%;background:var(--ink)}
+.row button{border:1px solid var(--line);background:var(--bg);font-size:14px;padding:4px 12px}
+#empty{color:var(--soft)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<div>
+<h1>How hard is it?</h1>
+<p>Type an idea. Pick your skill. The AI rates it 1 to 10 and gives you first steps.</p>
+</div>
+<button id="provTag" type="button" title="Change AI settings"></button>
+</header>
+
+<details class="settings" id="settings">
+<summary>AI settings</summary>
+<div class="sgrid">
+<label>AI provider
+<select id="sProv">
+<option value="ollama">Ollama (local)</option>
+<option value="openai">OpenAI-style server (LM Studio, llama.cpp, OpenAI…)</option>
+<option value="anthropic">Claude (Anthropic API key)</option>
+</select>
+</label>
+<label>Server URL <input id="sUrl" spellcheck="false"></label>
+<label>Model <input id="sModel" spellcheck="false"></label>
+<label id="keyWrap">API key <input id="sKey" type="password" spellcheck="false" placeholder="Not needed for local"></label>
+</div>
+<div class="srow">
+<button type="button" id="sSave">Save</button>
+<button type="button" id="sTest">Test connection</button>
+<span id="testOut"></span>
+</div>
+</details>
+</div>
+
+<div class="wrap">
+<section class="grid">
+<form class="ask" id="f">
+<label for="q">Your idea</label>
+<textarea id="q" placeholder="e.g. Make a Roblox game where you run a candy store"></textarea>
+<div class="chips" id="chips"></div>
+<label>Your skill with this kind of thing</label>
+<div class="seg" id="seg"></div>
+<button class="go" id="go" type="submit">Rate it</button>
+<p id="err" role="alert"></p>
+</form>
+<div class="result" aria-live="polite">
+<div>
+<div class="num" id="score"></div>
+<p class="verdict" id="verdict"></p>
+<p id="idea"></p>
+</div>
+<div class="bars" id="bars"></div>
+<p id="why"></p>
+<div class="time">
+<div><span>AI guess</span><b id="tAi"></b></div>
+<div><span>Real guess (×2.5)</span><b id="tReal"></b></div>
+</div>
+<div><strong>First steps</strong><ol id="steps"></ol></div>
+<span id="note"></span>
+</div>
+</section>
+</div>
+
+<div class="wrap hist">
+<h2>Your ideas, easiest first</h2>
+<div id="list"></div>
+<p id="empty">Rated ideas show up here so you can compare them.</p>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+// ---------- AI providers ----------
+const DEFAULTS={
+  ollama:{url:'http://localhost:11434',model:'llama3.2',key:''},
+  openai:{url:'http://localhost:1234/v1',model:'local-model',key:''},
+  anthropic:{url:'https://api.anthropic.com',model:'claude-sonnet-5-5',key:''}
+};
+const NAMES={ollama:'Ollama',openai:'OpenAI-style',anthropic:'Claude'};
+let cfg=store.get('or-cfg',{prov:'ollama',...DEFAULTS.ollama});
+
+// In the desktop app, use Tauri's HTTP (no CORS). In a plain browser, use fetch.
+const http=(...a)=>(window.__TAURI__&&window.__TAURI__.http?window.__TAURI__.http.fetch:fetch)(...a);
+const trim=u=>String(u||'').replace(/\/+$/,'');
+
+async function askAI(prompt){
+  const {prov,url,model,key}=cfg;
+  let res,data;
+  if(prov==='ollama'){
+    res=await http(trim(url)+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({model,stream:false,format:'json',options:{temperature:0.2},messages:[{role:'user',content:prompt}]})});
+    data=await readJson(res);return data.message&&data.message.content;
+  }
+  if(prov==='openai'){
+    const h={'Content-Type':'application/json'};if(key)h.Authorization='Bearer '+key;
+    res=await http(trim(url)+'/chat/completions',{method:'POST',headers:h,
+      body:JSON.stringify({model,temperature:0.2,messages:[{role:'user',content:prompt}]})});
+    data=await readJson(res);return data.choices&&data.choices[0].message.content;
+  }
+  if(prov==='anthropic'){
+    if(!key)throw new Error('Claude needs an API key. Add it in AI settings.');
+    res=await http(trim(url)+'/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+      body:JSON.stringify({model,max_tokens:900,temperature:0.2,messages:[{role:'user',content:prompt}]})});
+    data=await readJson(res);return data.content&&data.content.map(c=>c.text||'').join('');
+  }
+  throw new Error('Unknown provider');
+}
+async function readJson(res){
+  const t=await res.text();
+  if(!res.ok)throw new Error(`Server said ${res.status}: ${t.slice(0,200)}`);
+  return JSON.parse(t);
+}
+function pullJson(text){
+  const s=String(text||''),a=s.indexOf('{'),b=s.lastIndexOf('}');
+  if(a<0||b<a)throw new Error('The AI did not answer in JSON. Try again or use a bigger model.');
+  return JSON.parse(s.slice(a,b+1));
+}
+
+// ---------- settings UI ----------
+function fillSettings(){
+  $('sProv').value=cfg.prov;$('sUrl').value=cfg.url;$('sModel').value=cfg.model;$('sKey').value=cfg.key;
+  $('provTag').textContent=`AI: ${NAMES[cfg.prov]} · ${cfg.model}`;
+}
+$('sProv').addEventListener('change',()=>{const p=$('sProv').value,d=DEFAULTS[p];$('sUrl').value=d.url;$('sModel').value=d.model;$('sKey').value=''});
+function readSettings(){cfg={prov:$('sProv').value,url:$('sUrl').value.trim(),model:$('sModel').value.trim(),key:$('sKey').value.trim()}}
+$('sSave').addEventListener('click',()=>{readSettings();store.set('or-cfg',cfg);fillSettings();$('testOut').textContent='Saved.'});
+$('sTest').addEventListener('click',async()=>{
+  readSettings();$('testOut').textContent='Testing…';
+  try{const r=await askAI('Reply with only this JSON: {"ok":true}');pullJson(r);$('testOut').textContent='Works ✓'}
+  catch(e){$('testOut').textContent='Failed: '+(e.message||e)}
+});
+$('provTag').addEventListener('click',()=>{$('settings').open=true;$('sProv').focus()});
+fillSettings();
+if(!store.get('or-cfg',null))$('settings').open=true;
+
+// ---------- rating ----------
+const parts=[['skill','Skill'],['time','Time'],['money','Money'],['tools','Tools'],['risk','Risk']];
+const levels=['New to it','Some','Pro'];
+const examples=['Make a Roblox obby','Build a Pi desk gadget','Make a Steam game','Learn to juggle','Start a YouTube channel'];
+let level=1,hist=store.get('or-hist',[]);
+const sample={idea:'Make a Roblox game where you run a candy store',score:6,verdict:'Doable, but plan it',parts:{skill:6,time:7,money:2,tools:4,risk:5},why:'Core shop loop is simple. Saving data, shop UI and balancing take the most time.',aiTime:'2 weeks',realTime:'5 weeks',steps:['Make one shelf and one buy button','Add money that saves (DataStore)','Add 3 candies with prices','Test with a friend, then add more']};
+
+$('chips').innerHTML=examples.map(e=>`<button type="button">${esc(e)}</button>`).join('');
+$('chips').addEventListener('click',e=>{if(e.target.tagName==='BUTTON'){$('q').value=e.target.textContent;$('q').focus()}});
+function drawSeg(){$('seg').innerHTML=levels.map((l,i)=>`<button type="button" data-i="${i}" aria-pressed="${i===level}">${l}</button>`).join('')}
+$('seg').addEventListener('click',e=>{const b=e.target.closest('button');if(b){level=+b.dataset.i;drawSeg()}});
+drawSeg();
+
+const clamp=n=>Math.max(1,Math.min(10,Math.round(+n)||1));
+function show(r,isSample){
+  $('score').innerHTML=`${esc(r.score)}<small>/10</small>`;
+  $('verdict').textContent=r.verdict||'';
+  $('idea').textContent=`“${r.idea}”`;
+  $('bars').innerHTML=parts.map(([k,n])=>`<div class="bar"><span>${n}</span><div class="track"><div class="fill" data-w="${clamp(r.parts&&r.parts[k])*10}"></div></div><span>${esc(r.parts&&r.parts[k]!=null?r.parts[k]:'-')}</span></div>`).join('');
+  requestAnimationFrame(()=>document.querySelectorAll('.fill').forEach(f=>f.style.width=f.dataset.w+'%'));
+  $('why').textContent=r.why||'';
+  $('tAi').textContent=r.aiTime||'?';$('tReal').textContent=r.realTime||'?';
+  $('steps').innerHTML=(r.steps||[]).map(s=>`<li>${esc(s)}</li>`).join('');
+  $('note').textContent=isSample?'Sample result. Type your own idea and press Rate it.':`Rated for skill: ${levels[r.level!=null?r.level:1]} · ${r.by||''}. Time is a guess.`;
+}
+function drawHist(){
+  const s=[...hist].sort((a,b)=>a.score-b.score);
+  $('empty').style.display=s.length?'none':'';
+  $('list').innerHTML=s.map(h=>`<div class="row"><div class="s">${esc(h.score)}</div><div><div>${esc(h.idea)}</div><div class="mini"><i style="width:${clamp(h.score)*10}%"></i></div></div><div><button type="button" data-t="${esc(h.t)}" data-a="show">Show</button> <button type="button" data-t="${esc(h.t)}" data-a="del" aria-label="Remove">✕</button></div></div>`).join('');
+}
+$('list').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const h=hist.find(x=>String(x.t)===b.dataset.t);if(!h)return;
+  if(b.dataset.a==='show'){show(h);window.scrollTo({top:0,behavior:'smooth'})}
+  else{hist=hist.filter(x=>x!==h);store.set('or-hist',hist.slice(-100));drawHist()}
+});
+show(sample,true);drawHist();
+
+function buildPrompt(idea){
+return `You rate how hard an idea or project is for ONE person to do.
+Person's skill with this kind of thing: ${levels[level]}.
+
+Rubric, each 1-10 (10 = hardest):
+- skill: know-how needed compared to their level
+- time: how long it takes
+- money: cost
+- tools: special gear, software or access needed
+- risk: chance it fails or stalls
+
+Overall "score" 1-10 comes from the rubric, weighted to their skill level.
+Anchor examples so you stay consistent (for skill "Some"):
+- "Learn to juggle 3 balls" -> 2
+- "Make a simple Roblox obby" -> 3
+- "Build a small to-do web app" -> 4
+- "Make and publish a small Steam game" -> 7
+- "Start a company that builds self-driving cars" -> 10
+Shift about 1-2 points harder for "New to it" and 1-2 easier for "Pro".
+
+Idea: """${idea}"""
+
+Answer with ONLY this JSON, nothing else:
+{"score":n,"verdict":"3-5 word plain verdict","parts":{"skill":n,"time":n,"money":n,"tools":n,"risk":n},"why":"one or two short sentences on what makes it hard or easy","aiTime":"honest optimistic time like 3 days or 2 months","steps":["first step","second step","third step","fourth step"]}`;
+}
+
+$('f').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const idea=$('q').value.trim();
+  if(!idea){$('err').textContent='Type an idea first.';return}
+  $('err').textContent='';$('go').disabled=true;$('go').textContent='Thinking…';
+  try{
+    const r=pullJson(await askAI(buildPrompt(idea)));
+    if(r.score==null)throw new Error('The AI answer had no score. Try again.');
+    r.score=clamp(r.score);
+    r.idea=idea;r.level=level;r.t=Date.now();r.by=`${NAMES[cfg.prov]} ${cfg.model}`;
+    r.realTime=stretch(r.aiTime);
+    show(r);hist.push(r);store.set('or-hist',hist.slice(-100));drawHist();
+  }catch(err){
+    let m=err&&err.message||String(err);
+    if(/fetch|network|connect|refused/i.test(m)&&cfg.prov!=='anthropic')m+='\nIs your AI server running? Check AI settings → Test connection.';
+    $('err').textContent=m;
+  }finally{$('go').disabled=false;$('go').textContent='Rate it'}
+});
+
+function stretch(t){
+  const m=String(t||'').match(/([\d.]+)\s*(?:-|to|–)?\s*([\d.]*)\s*([a-z]+)/i);
+  if(!m)return 'about 2–3× that';
+  const v=Math.round((+m[2]||+m[1])*2.5*10)/10;
+  let u=m[3].toLowerCase().replace(/s$/,'');
+  return `${v} ${u}${v===1?'':'s'}`;
+}
+}
+</script>
+</body>
+</html>
