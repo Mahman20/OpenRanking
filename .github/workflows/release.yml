@@ -45,6 +45,31 @@ jobs:
         with:
           tagName: v__VERSION__
           releaseName: "OpenRanking v__VERSION__"
-          releaseBody: "Download the file for your system below. Windows: the -setup.exe. Linux: the .AppImage or .deb."
+          releaseBody: "**Windows:** OpenRanking-Windows-Setup.exe\n\n**Linux:** OpenRanking-Linux.AppImage (any distro) or OpenRanking-Linux-Ubuntu-Debian.deb (Ubuntu, Debian, Mint)\n\nIgnore the Source code files unless you want the code."
           releaseDraft: false
           prerelease: false
+
+  # Give the files simple names, e.g. OpenRanking-Windows-Setup.exe
+  tidy:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Rename release files
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          VERSION=$(gh api repos/$REPO/contents/src-tauri/tauri.conf.json?ref=${{ github.sha }} --jq .content | base64 -d | jq -r .version)
+          REL=$(gh api repos/$REPO/releases/tags/v$VERSION --jq .id)
+          gh api repos/$REPO/releases/$REL/assets --paginate --jq '.[] | "\(.id) \(.name)"' > assets.txt
+          rename () { # $1 = pattern of old name, $2 = new name
+            OLD=$(grep -E " $1$" assets.txt | grep -v " $2$" | awk '{print $1}' | head -1)
+            [ -z "$OLD" ] && return 0
+            KEEP=$(grep " $2$" assets.txt | awk '{print $1}')
+            [ -n "$KEEP" ] && gh api -X DELETE repos/$REPO/releases/assets/$KEEP
+            gh api -X PATCH repos/$REPO/releases/assets/$OLD -f name="$2" > /dev/null
+          }
+          rename '.*_x64-setup\.exe' 'OpenRanking-Windows-Setup.exe'
+          rename '.*\.AppImage' 'OpenRanking-Linux.AppImage'
+          rename '.*\.deb' 'OpenRanking-Linux-Ubuntu-Debian.deb'
+          gh api -X PATCH repos/$REPO/releases/$REL -f body=$'**Windows:** OpenRanking-Windows-Setup.exe\n\n**Linux:** OpenRanking-Linux.AppImage (any distro) or OpenRanking-Linux-Ubuntu-Debian.deb (Ubuntu, Debian, Mint)\n\nWindows may say "unknown app": click More info, then Run anyway.\n\nIgnore the Source code files unless you want the code.' > /dev/null

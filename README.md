@@ -13,14 +13,14 @@ Works with **local AI** (Ollama, LM Studio, llama.cpp) or **Claude** with your o
 
 ## Download
 
-Go to [Releases](../../releases) and grab the file for your system:
-
-| System | File |
+| System | Download |
 |---|---|
-| Windows | `OpenRanking_x.x.x_x64-setup.exe` |
-| Linux | `.AppImage` (any distro) or `.deb` (Ubuntu/Debian) |
+| Windows | [OpenRanking-Windows-Setup.exe](../../releases/latest/download/OpenRanking-Windows-Setup.exe) |
+| Linux (any distro) | [OpenRanking-Linux.AppImage](../../releases/latest/download/OpenRanking-Linux.AppImage) |
+| Linux (Ubuntu, Debian, Mint) | [OpenRanking-Linux-Ubuntu-Debian.deb](../../releases/latest/download/OpenRanking-Linux-Ubuntu-Debian.deb) |
 
-Linux AppImage: `chmod +x OpenRanking*.AppImage` then run it.
+Windows may say "unknown app". Click **More info → Run anyway**.
+Linux AppImage: `chmod +x OpenRanking-Linux.AppImage` then run it.
 
 ## Pick an AI
 
