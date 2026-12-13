@@ -5,6 +5,7 @@
   "description": "Rate how hard your ideas are, with AI.",
   "license": "MIT",
   "scripts": {
+    "tauri": "tauri",
     "dev": "tauri dev",
     "build": "tauri build"
   },
