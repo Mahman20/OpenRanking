@@ -83,7 +83,15 @@ npm run build   # make the installer in src-tauri/target/release/bundle
 
 ## Update
 
-Download the newest installer from the links above and run it. It replaces the old version. Your ideas, settings and the AI model are kept.
+From v1.2.0 on, the app checks for updates when it starts. When a new version is out, an **Update now** bar shows at the top: one click downloads it, stops the AI engine, installs and restarts.
+You can also check by hand: AI settings → **Check for updates**.
+
+- Windows and AppImage: updates by itself.
+- .deb: opens the download page; install the new .deb.
+
+Your ideas, settings and the AI model are always kept (they live in your user folder, not the app folder).
+
+Coming from v1.0 or v1.1? Download the new installer once by hand. After that, the button does it.
 
 ## Make a release
 

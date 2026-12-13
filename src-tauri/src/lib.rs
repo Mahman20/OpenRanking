@@ -194,6 +194,111 @@ fn start_engine(app: AppHandle, state: State<Engine>) -> Result<(), String> {
     Ok(())
 }
 
+fn stop_engine(state: &State<Engine>) {
+    if let Some(mut c) = state.0.lock().unwrap().take() {
+        let _ = c.kill();
+        let _ = c.wait();
+    }
+}
+
+/// Remove engine copies from older app versions (Linux/macOS keep one per version).
+fn clean_old_engines(app: &AppHandle) {
+    if let Ok(d) = data_dir(app) {
+        if let Ok(list) = fs::read_dir(d.join("engine")) {
+            for e in list.flatten() {
+                if e.file_name() != env!("CARGO_PKG_VERSION") {
+                    let _ = fs::remove_dir_all(e.path());
+                }
+            }
+        }
+    }
+}
+
+/// How this copy was installed, so the app picks the right update file.
+#[tauri::command]
+fn install_kind() -> &'static str {
+    if cfg!(windows) {
+        "windows"
+    } else if std::env::var_os("APPIMAGE").is_some() {
+        "appimage"
+    } else if cfg!(target_os = "linux") {
+        "deb"
+    } else {
+        "other"
+    }
+}
+
+const UPDATE_PREFIX: &str = "https://github.com/Mahman20/OpenRanking/releases/download/";
+
+/// Download an update ("update-progress": [done, total]), stop the AI engine,
+/// then hand over to the new version and close this one.
+/// The AI model lives in the app data folder, so updates never touch it.
+#[tauri::command]
+async fn install_update(app: AppHandle, url: String) -> Result<(), String> {
+    if !url.starts_with(UPDATE_PREFIX) {
+        return Err("Refusing to download an update from an unknown place.".into());
+    }
+    let kind = install_kind();
+    let tmp_dir = data_dir(&app)?.join("update");
+    let _ = fs::remove_dir_all(&tmp_dir);
+    fs::create_dir_all(&tmp_dir).map_err(err)?;
+    let file_name = url.rsplit('/').next().unwrap_or("update.bin").to_string();
+    let tmp = tmp_dir.join(&file_name);
+
+    let res = reqwest::get(&url).await.map_err(|e| format!("Update download failed: {e}"))?;
+    if !res.status().is_success() {
+        return Err(format!("Update download failed: server said {}", res.status()));
+    }
+    let total = res.content_length();
+    let mut f = fs::File::create(&tmp).map_err(err)?;
+    let mut done = 0u64;
+    let mut last = Instant::now();
+    let mut stream = res.bytes_stream();
+    while let Some(chunk) = stream.next().await {
+        let chunk = chunk.map_err(|e| format!("Update download stopped: {e}"))?;
+        f.write_all(&chunk).map_err(err)?;
+        done += chunk.len() as u64;
+        if last.elapsed().as_millis() > 250 {
+            let _ = app.emit("update-progress", (done, total));
+            last = Instant::now();
+        }
+    }
+    f.flush().map_err(err)?;
+    drop(f);
+    if matches!(total, Some(t) if done < t) {
+        return Err("Update download was cut short. Try again.".into());
+    }
+
+    // The engine must not be running while files are replaced.
+    stop_engine(&app.state::<Engine>());
+
+    match kind {
+        "windows" => {
+            Command::new(&tmp)
+                .spawn()
+                .map_err(|e| format!("Could not start the installer: {e}"))?;
+        }
+        "appimage" => {
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                let target = PathBuf::from(std::env::var_os("APPIMAGE").unwrap());
+                let staged = target.with_extension("AppImage.new");
+                fs::copy(&tmp, &staged).map_err(|e| format!("Could not write the new AppImage: {e}"))?;
+                fs::set_permissions(&staged, fs::Permissions::from_mode(0o755)).map_err(err)?;
+                fs::rename(&staged, &target).map_err(|e| format!("Could not replace the AppImage: {e}"))?;
+                let _ = fs::remove_dir_all(&tmp_dir);
+                Command::new(&target)
+                    .spawn()
+                    .map_err(|e| format!("Updated, but could not restart: {e}. Open OpenRanking again."))?;
+            }
+        }
+        _ => return Err("This install type updates from the download page.".into()),
+    }
+    app.exit(0);
+    Ok(())
+}
+
 /// Last lines of the engine log, to show when something goes wrong.
 #[tauri::command]
 fn engine_log(app: AppHandle) -> Result<String, String> {
@@ -205,10 +310,7 @@ fn engine_log(app: AppHandle) -> Result<String, String> {
 /// Delete the downloaded model (frees 2.5 GB).
 #[tauri::command]
 fn remove_model(app: AppHandle, state: State<Engine>) -> Result<(), String> {
-    if let Some(mut c) = state.0.lock().unwrap().take() {
-        let _ = c.kill();
-        let _ = c.wait();
-    }
+    stop_engine(&state);
     let p = model_path(&app)?;
     let _ = fs::remove_file(p.with_extension("gguf.part"));
     if p.exists() {
@@ -222,13 +324,26 @@ pub fn run() {
     tauri::Builder::default()
         // HTTP from Rust side: no CORS, so local servers work without extra setup.
         .plugin(tauri_plugin_http::init())
+        .plugin(tauri_plugin_opener::init())
+        .setup(|app| {
+            let h = app.handle().clone();
+            std::thread::spawn(move || {
+                clean_old_engines(&h);
+                if let Ok(d) = data_dir(&h) {
+                    let _ = fs::remove_dir_all(d.join("update")); // leftover installer
+                }
+            });
+            Ok(())
+        })
         .manage(Engine(Mutex::new(None)))
         .invoke_handler(tauri::generate_handler![
             ai_status,
             download_model,
             start_engine,
             engine_log,
-            remove_model
+            remove_model,
+            install_kind,
+            install_update
         ])
         .build(tauri::generate_context!())
         .expect("error while building OpenRanking")
