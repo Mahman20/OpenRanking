@@ -4,10 +4,10 @@
 
 You get:
 - A score from 1 (easy) to 10 (very hard)
-- Bars for **skill, time, money, tools, risk**
+- A **difficulty shape**: a five-point chart of skill, time, money, tools and risk. Lay another idea on top to compare.
 - An AI time guess, plus a "real" guess (×2.5, because AI is always too hopeful)
 - Four first steps
-- A saved list of your ideas, easiest first
+- A sidebar with all your ideas, easiest first
 
 **Built-in AI:** the desktop app has its own AI engine ([llama.cpp](https://github.com/ggml-org/llama.cpp)). On first start it downloads one model (Qwen3 4B, 2.5 GB, Apache 2.0). After that it runs offline, starting and stopping by itself. Nothing else to install.
 

@@ -5,118 +5,194 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>OpenRanking</title>
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0b0b0b);--ink:light-dark(#0b0b0b,#f2f2f2);--mint:#b8f5d0;--field:light-dark(#b8f5d0,#0b0b0b);--fieldink:light-dark(#0b0b0b,#b8f5d0);--line:light-dark(#e3e3e3,#2a2a2a);--soft:light-dark(#5c5c5c,#a8a8a8);--head:"Space Grotesk","Segoe UI",system-ui,sans-serif}
+/* Bright but matte: chalky colors, no gloss, no shadows-on-shadows */
+:root{color-scheme:light dark;
+--bg:light-dark(#f3efe6,#1c1d21);--panel:light-dark(#fbf9f4,#25262b);--side:light-dark(#e9e4d8,#17181b);
+--ink:light-dark(#22232a,#eeebe4);--soft:light-dark(#6d6a64,#a3a09a);--line:light-dark(#dcd6c8,#34353b);
+--c1:#ef8a6d;--c2:#f2c14e;--c3:#5fb7a6;--c4:#6f9fd8;--c5:#a98bd6;
+--easy:#5fb7a6;--mid:#f2c14e;--hard:#ef8a6d;--brutal:#d9708f;
+--head:"Segoe UI Variable Display","Segoe UI","Ubuntu","Cantarell",system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
-h1,h2,.num{font-family:var(--head);line-height:1.05;margin:0}
-button,textarea,select,input{font:inherit;font-size:16px;color:inherit}
-button{cursor:pointer;min-height:44px;border-radius:10px}
-:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
-.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
-.small{font-size:13px;color:var(--soft)}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI Variable Text","Segoe UI","Ubuntu",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:var(--head);margin:0;line-height:1.1}
+button,textarea,select,input{font:inherit;color:inherit}
+button{cursor:pointer;border-radius:12px;min-height:40px}
+:focus-visible{outline:3px solid var(--c4);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-
-header{padding:24px 0 16px;display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
-header h1{font-size:clamp(32px,6vw,52px)}
-header p{margin:8px 0 0;color:var(--soft);max-width:60ch}
-#provTag,#topUpd{font-size:13px;border:1px solid var(--line);border-radius:999px;padding:4px 12px;background:none;min-height:32px}
-.tops{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
-#topUpdOut{font-size:13px;color:var(--soft);flex-basis:100%;text-align:right}
-
-.upd{background:var(--ink);color:var(--bg);border-radius:12px;padding:12px 16px;margin-bottom:18px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
-.upd b{font-family:var(--head);font-size:18px}
-.upd span{flex:1 1 200px;font-size:14px;opacity:.85}
-.upd button{background:var(--mint);color:#0b0b0b;border:0;font-weight:700;padding:6px 16px}
-.upd .x{background:none;color:inherit;border:1px solid currentColor;min-height:36px;padding:2px 12px}
-.setup{border:2px solid var(--ink);border-radius:12px;padding:16px;margin-bottom:18px;display:grid;gap:10px}
-.setup h2{font-size:22px}
-.setup p{margin:0;color:var(--soft)}
-.setup .act{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.setup button{background:var(--ink);color:var(--bg);border:0;font-weight:700;padding:8px 18px}
-.pbar{height:14px;border:2px solid var(--ink);border-radius:7px;overflow:hidden}
-.pbar i{display:block;height:100%;width:0;background:var(--ink);transition:width .25s}
-details.settings{border:2px solid var(--ink);border-radius:12px;margin-bottom:18px}
-details.settings summary{padding:12px 16px;cursor:pointer;font-weight:600}
-.sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;padding:0 16px 16px}
-.sgrid label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600}
-.sgrid input,.sgrid select{padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-weight:400}
-.srow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:0 16px 16px}
-.srow button{border:2px solid var(--ink);background:var(--bg);padding:6px 14px;font-weight:600}
-#testOut{font-size:14px}
-
-.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border-top:2px solid var(--ink);border-bottom:2px solid var(--ink)}
-@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
-.ask{padding:24px 24px 24px 0;display:flex;flex-direction:column;gap:14px}
-@media(max-width:820px){.ask{padding:22px 0}}
-.ask>label{font-weight:600;font-size:14px}
-textarea{width:100%;min-height:130px;padding:14px;border:2px solid var(--ink);border-radius:12px;background:var(--bg);resize:vertical}
-.chips{display:flex;flex-wrap:wrap;gap:8px}
-.chips button{border:1px solid var(--line);background:var(--bg);padding:6px 12px;font-size:14px;min-height:36px;border-radius:999px}
-.seg{display:flex;flex-wrap:wrap;gap:6px}
-.seg button{flex:1 1 100px;border:2px solid var(--ink);background:var(--bg);font-weight:600}
-.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.go{background:var(--ink);color:var(--bg);border:0;font-weight:700;font-size:18px;padding:12px;font-family:var(--head)}
-.go:disabled{opacity:.5;cursor:wait}
-#err{color:#c0262d;font-size:14px;min-height:1em;margin:0;white-space:pre-wrap}
-
-.result{background:var(--field);color:var(--fieldink);padding:24px;display:flex;flex-direction:column;gap:16px}
-@media (prefers-color-scheme:dark){.result{border-left:2px solid var(--mint)}}
-.num{font-size:clamp(88px,16vw,150px);font-weight:700}
-.num small{font-size:.3em;font-weight:500}
-.verdict{font-family:var(--head);font-size:24px;font-weight:700;margin:0 0 10px}
-#idea{margin:0;font-size:15px;opacity:.8}
-.bars{display:grid;gap:8px}
-.bar{display:grid;grid-template-columns:70px minmax(0,1fr) 28px;align-items:center;gap:10px;font-size:14px}
-.track{height:12px;border:1.5px solid currentColor;border-radius:6px;overflow:hidden}
-.fill{height:100%;background:currentColor;width:0;transition:width .6s}
-.time{border-top:1.5px solid currentColor;padding-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.time span{font-size:13px;opacity:.8}
-.time b{display:block;font-family:var(--head);font-size:22px}
-ol{margin:0;padding-left:20px}
-#why{margin:0}
-#note{font-size:13px;opacity:.75}
-
-.hist{padding:28px 0 48px}
-.hist h2{font-size:28px;margin-bottom:12px}
-.row{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
-.row .s{font-family:var(--head);font-size:28px;font-weight:700}
-.row .mini{height:8px;background:var(--line);border-radius:4px;margin-top:6px;overflow:hidden}
-.row .mini i{display:block;height:100%;background:var(--ink)}
-.row button{border:1px solid var(--line);background:var(--bg);font-size:14px;padding:4px 12px}
-#empty{color:var(--soft)}
+.app{display:grid;grid-template-columns:290px minmax(0,1fr);min-height:100vh}
+@media(max-width:860px){.app{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
-<div class="wrap">
-<header>
-<div>
-<h1>How hard is it?</h1>
-<p>Type an idea. Pick your skill. The AI rates it 1 to 10 and gives you first steps.</p>
+<div class="app">
+
+<style>
+aside{background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column;height:100vh;position:sticky;top:0}
+@media(max-width:860px){aside{position:static;height:auto;max-height:none;border-right:0;border-bottom:1px solid var(--line)}}
+.brand{display:flex;align-items:center;gap:10px;padding:20px 18px 14px}
+.brand h1{font-size:20px}
+.brand svg{flex:none}
+.newb{margin:0 14px 12px;background:var(--ink);color:var(--bg);border:0;font-weight:700;padding:10px}
+.slabel{padding:4px 18px 6px;font-size:13px;color:var(--soft);display:flex;justify-content:space-between}
+#list{flex:1;overflow:auto;padding:0 8px 8px}
+@media(max-width:860px){#list{max-height:240px}}
+.item{display:grid;grid-template-columns:36px minmax(0,1fr) 30px;gap:10px;align-items:center;padding:8px 10px;border-radius:12px;cursor:pointer;border:1px solid transparent}
+.item:hover{background:var(--panel)}
+.item.on{background:var(--panel);border-color:var(--line)}
+.item .t{font-size:14px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.item .b{font-family:var(--head);font-weight:700;font-size:15px;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;color:#22232a}
+.item .x{border:0;background:none;color:var(--soft);min-height:30px;opacity:0;font-size:16px;border-radius:8px}
+.item:hover .x,.item .x:focus-visible{opacity:1}
+#empty{padding:6px 18px;color:var(--soft);font-size:14px}
+.foot{border-top:1px solid var(--line);padding:12px 14px;display:grid;gap:8px}
+.foot button{border:1px solid var(--line);background:var(--panel);font-size:14px;text-align:left;padding:8px 12px;display:flex;gap:8px;align-items:center}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--soft);flex:none}
+.dot.ok{background:var(--c3)}.dot.busy{background:var(--c2)}.dot.bad{background:var(--c1)}
+#topUpdOut{font-size:12px;color:var(--soft);min-height:0}
+</style>
+<aside>
+<div class="brand">
+<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><polygon points="15,2 27.4,11 22.6,25.5 7.4,25.5 2.6,11" fill="#5fb7a6"/><polygon points="15,9 21,13 18.5,20.5 11.5,20.5 9,13" fill="#f2c14e"/></svg>
+<h1>OpenRanking</h1>
 </div>
-<div class="tops">
-<button id="topUpd" type="button" hidden>Check for updates</button>
-<button id="provTag" type="button" title="Change AI settings"></button>
+<button class="newb" id="newIdea" type="button">+ New idea</button>
+<div class="slabel"><span>Your ideas</span><span>easiest first</span></div>
+<div id="list"></div>
+<p id="empty">Rated ideas land here. Click one to see it again.</p>
+<div class="foot">
+<button type="button" id="provTag" title="AI settings"><span class="dot" id="aiDot"></span><span id="provText">AI</span></button>
+<button type="button" id="topUpd" hidden>↻ Check for updates</button>
 <span id="topUpdOut"></span>
 </div>
-</header>
+</aside>
 
+<main>
+<style>
+main{padding:22px clamp(16px,3vw,40px) 40px;display:grid;gap:18px;align-content:start;max-width:1240px;width:100%;margin:0 auto}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px}
+.upd{background:var(--c4);color:#1b2333;border-radius:16px;padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.upd b{font-family:var(--head);font-size:17px}
+.upd span{flex:1 1 200px;font-size:14px}
+.upd button{background:#1b2333;color:#fff;border:0;font-weight:700;padding:6px 16px}
+.upd .x{background:none;color:inherit;border:1px solid currentColor}
+.setup{display:grid;gap:10px;background:var(--c2);color:#2a2418;border:0}
+.setup h2{font-size:20px}.setup p{margin:0}
+.setup .act{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.setup button{background:#2a2418;color:#fff;border:0;font-weight:700;padding:8px 18px}
+.pbar{height:12px;background:rgba(0,0,0,.12);border-radius:6px;overflow:hidden}
+.pbar i{display:block;height:100%;width:0;background:#2a2418;transition:width .25s}
+#dlInfo{font-size:13px}
+</style>
 <section class="upd" id="upd" hidden>
 <b id="updTitle">Update ready</b>
 <span id="updText">Your AI model and ideas are kept.</span>
 <button type="button" id="updBtn">Update now</button>
 <button type="button" class="x" id="updLater">Later</button>
 </section>
-
-<section class="setup" id="setup" hidden>
+<section class="card setup" id="setup" hidden>
 <h2 id="setupTitle">Set up the built-in AI</h2>
 <p id="setupText">One-time download of the AI model (2.5 GB). After that it works offline, with nothing else to install.</p>
 <div class="pbar" id="pbar" hidden><i id="pfill"></i></div>
-<div class="act"><button type="button" id="dlBtn">Download AI model</button><span id="dlInfo" class="small"></span></div>
+<div class="act"><button type="button" id="dlBtn">Download AI model</button><span id="dlInfo"></span></div>
 </section>
 
-<details class="settings" id="settings">
-<summary>AI settings</summary>
+<style>
+.ask{display:grid;grid-template-columns:minmax(0,1fr) minmax(290px,auto);gap:12px;align-items:stretch}
+@media(max-width:700px){.ask{grid-template-columns:minmax(0,1fr)}}
+.ask textarea{width:100%;min-height:64px;max-height:200px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--bg);resize:vertical;font-size:17px}
+.side{display:grid;gap:8px;align-content:start}
+.seg{display:flex;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:3px}
+.seg button{flex:1 0 auto;border:0;background:none;font-size:14px;min-height:34px;border-radius:9px;padding:0 12px;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}
+.go{background:var(--c1);color:#2b1a14;border:0;font-weight:800;font-size:16px;font-family:var(--head);min-height:44px}
+.go:disabled{opacity:.6;cursor:wait}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chips button{border:1px solid var(--line);background:none;padding:3px 12px;font-size:13px;min-height:30px;border-radius:999px;color:var(--soft)}
+.chips button:hover{color:var(--ink)}
+#err{color:var(--c1);font-size:14px;margin:8px 0 0;white-space:pre-wrap}
+#err:empty{display:none}
+</style>
+<form class="card" id="f">
+<div class="ask">
+<textarea id="q" aria-label="Your idea" placeholder="What do you want to make or do?"></textarea>
+<div class="side">
+<div class="seg" id="seg" role="group" aria-label="Your skill"></div>
+<button class="go" id="go" type="submit">Rate it</button>
+</div>
+</div>
+<div class="chips" id="chips"></div>
+<p id="err" role="alert"></p>
+</form>
+
+<style>
+.stage{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px;align-items:center}
+@media(max-width:1000px){.stage{grid-template-columns:minmax(0,1fr)}}
+.chartwrap{position:relative;max-width:560px;width:100%;margin:0 auto}
+#radar{width:100%;height:auto;display:block}
+#radar text{font-family:var(--head);fill:var(--ink)}
+.cmp{display:flex;gap:8px;align-items:center;justify-content:center;font-size:13px;color:var(--soft);margin-top:4px}
+.cmp select{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:4px 8px;font-size:13px;max-width:220px}
+.info{display:grid;gap:14px}
+.verdict{font-size:clamp(24px,3vw,32px)}
+#idea{margin:0;color:var(--soft)}
+#why{margin:0;font-size:16px}
+.times{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.times div{background:var(--bg);border-radius:14px;padding:10px 14px}
+.times span{font-size:12px;color:var(--soft)}
+.times b{display:block;font-family:var(--head);font-size:22px}
+.legend{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.legend div{border-radius:10px;padding:6px 4px;text-align:center;color:#22232a}
+.legend b{display:block;font-family:var(--head);font-size:20px;line-height:1}
+.legend span{font-size:11px}
+#note{font-size:12px;color:var(--soft)}
+</style>
+<section class="card stage" aria-live="polite">
+<div>
+<div class="chartwrap"><svg id="radar" viewBox="0 0 440 420" role="img" aria-label="Difficulty chart"></svg></div>
+<div class="cmp"><label for="cmpSel">Compare with</label><select id="cmpSel"><option value="">nothing</option></select></div>
+</div>
+<div class="info">
+<div><h2 class="verdict" id="verdict"></h2><p id="idea"></p></div>
+<div class="legend" id="legend"></div>
+<p id="why"></p>
+<div class="times">
+<div><span>AI guess</span><b id="tAi"></b></div>
+<div><span>Real guess (×2.5)</span><b id="tReal"></b></div>
+</div>
+<span id="note"></span>
+</div>
+</section>
+
+<style>
+.steps h3{font-size:18px;margin-bottom:12px}
+#steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+#steps li{background:var(--bg);border-radius:14px;padding:12px 14px;display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;align-items:start}
+#steps li i{font-style:normal;font-family:var(--head);font-weight:800;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;color:#22232a}
+</style>
+<section class="card steps">
+<h3>First steps</h3>
+<ol id="steps"></ol>
+</section>
+</main>
+</div>
+
+<style>
+dialog{border:1px solid var(--line);border-radius:20px;background:var(--panel);color:var(--ink);padding:0;width:min(560px,92vw)}
+dialog::backdrop{background:rgba(20,20,25,.45)}
+.dh{display:flex;justify-content:space-between;align-items:center;padding:16px 18px 6px}
+.dh button{border:0;background:none;font-size:20px;min-height:36px}
+.sgrid{display:grid;gap:12px;padding:8px 18px}
+.sgrid label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600}
+.sgrid input,.sgrid select{padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-weight:400;font-size:15px}
+.srow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 18px 18px}
+.srow button{border:1px solid var(--line);background:var(--bg);padding:6px 14px;font-size:14px}
+.srow .pri{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+#testOut,#verOut{font-size:13px;color:var(--soft);width:100%}
+</style>
+<dialog id="settings">
+<div class="dh"><h2>AI settings</h2><button type="button" id="sClose" aria-label="Close">✕</button></div>
 <div class="sgrid">
 <label>AI provider
 <select id="sProv">
@@ -131,50 +207,14 @@ ol{margin:0;padding-left:20px}
 <label id="keyWrap">API key <input id="sKey" type="password" spellcheck="false" placeholder="Not needed for local"></label>
 </div>
 <div class="srow">
-<button type="button" id="sSave">Save</button>
+<button type="button" class="pri" id="sSave">Save</button>
 <button type="button" id="sTest">Test connection</button>
 <button type="button" id="sRemove" hidden>Delete built-in model</button>
 <button type="button" id="sUpd" hidden>Check for updates</button>
-<span id="verOut" class="small"></span>
 <span id="testOut"></span>
+<span id="verOut"></span>
 </div>
-</details>
-</div>
-
-<div class="wrap">
-<section class="grid">
-<form class="ask" id="f">
-<label for="q">Your idea</label>
-<textarea id="q" placeholder="e.g. Make a Roblox game where you run a candy store"></textarea>
-<div class="chips" id="chips"></div>
-<label>Your skill with this kind of thing</label>
-<div class="seg" id="seg"></div>
-<button class="go" id="go" type="submit">Rate it</button>
-<p id="err" role="alert"></p>
-</form>
-<div class="result" aria-live="polite">
-<div>
-<div class="num" id="score"></div>
-<p class="verdict" id="verdict"></p>
-<p id="idea"></p>
-</div>
-<div class="bars" id="bars"></div>
-<p id="why"></p>
-<div class="time">
-<div><span>AI guess</span><b id="tAi"></b></div>
-<div><span>Real guess (×2.5)</span><b id="tReal"></b></div>
-</div>
-<div><strong>First steps</strong><ol id="steps"></ol></div>
-<span id="note"></span>
-</div>
-</section>
-</div>
-
-<div class="wrap hist">
-<h2>Your ideas, easiest first</h2>
-<div id="list"></div>
-<p id="empty">Rated ideas show up here so you can compare them.</p>
-</div>
+</dialog>
 
 <script>
 {
@@ -237,6 +277,7 @@ function pullJson(text){
   return JSON.parse(s.slice(a,b+1));
 }
 
+
 // ---------- built-in AI (desktop only) ----------
 const PORT=39281;
 const invoke=(c,a)=>window.__TAURI__.core.invoke(c,a);
@@ -251,7 +292,7 @@ function engineReady(){
   if(!DESKTOP)return Promise.reject(new Error('Built-in AI only works in the desktop app.'));
   if(!enginePromise)enginePromise=(async()=>{
     const st=await invoke('ai_status');
-    if(!st.model_ready){showSetup();throw new Error('Download the AI model first (box at the top).')}
+    if(!st.model_ready){showSetup();throw new Error('Download the AI model first (yellow box at the top).')}
     if(await healthy())return;
     await invoke('start_engine');
     for(let i=0;i<180;i++){ // up to 3 min while the model loads
@@ -270,8 +311,8 @@ async function checkBuiltin(){
   const st=await invoke('ai_status');
   if(!st.model_ready){showSetup();return}
   $('setup').hidden=true;
-  $('provTag').textContent='AI: Built-in · starting…';
-  engineReady().then(()=>fillSettings()).catch(e=>{$('provTag').textContent='AI: Built-in · not running';$('err').textContent=e.message||String(e)});
+  setAiStatus('AI: Built-in · starting…','busy');
+  engineReady().then(()=>fillSettings()).catch(e=>{setAiStatus('AI: Built-in · not running','bad');$('err').textContent=e.message||String(e)});
 }
 if(DESKTOP){
   window.__TAURI__.event.listen('model-progress',e=>{
@@ -299,6 +340,7 @@ if(DESKTOP){
 }else{
   $('optBuiltin').remove();
 }
+
 
 // ---------- updates (desktop only) ----------
 const REPO='Mahman20/OpenRanking';
@@ -342,41 +384,49 @@ if(DESKTOP){
   setTimeout(()=>checkUpdate(false),1500);
 }
 
+
 // ---------- settings UI ----------
+function setAiStatus(text,state){$('provText').textContent=text;$('aiDot').className='dot '+(state||'')}
 function fillSettings(){
   $('sProv').value=cfg.prov;$('sUrl').value=cfg.url;$('sModel').value=cfg.model;$('sKey').value=cfg.key;
-  $('provTag').textContent=`AI: ${NAMES[cfg.prov]} · ${cfg.model}`;
+  setAiStatus(`AI: ${NAMES[cfg.prov]} · ${cfg.model}`,cfg.prov==='builtin'?'ok':'');
   toggleFields($('sProv').value);
 }
 function toggleFields(p){
   const b=p==='builtin';
-  $('urlWrap').hidden=b;$('modelWrap').hidden=b;$('keyWrap').hidden=b;$('sRemove').hidden=!b;
+  $('urlWrap').hidden=b;$('modelWrap').hidden=b;$('keyWrap').hidden=b;$('sRemove').hidden=!b||!DESKTOP;
 }
 $('sProv').addEventListener('change',()=>{const p=$('sProv').value,d=DEFAULTS[p];$('sUrl').value=d.url;$('sModel').value=d.model;$('sKey').value='';toggleFields(p)});
 function readSettings(){cfg={prov:$('sProv').value,url:$('sUrl').value.trim(),model:$('sModel').value.trim(),key:$('sKey').value.trim()}}
-$('sSave').addEventListener('click',()=>{readSettings();store.set('or-cfg',cfg);fillSettings();$('testOut').textContent='Saved.';checkBuiltin()});
+$('sSave').addEventListener('click',()=>{readSettings();store.set('or-cfg',cfg);enginePromise=null;fillSettings();$('testOut').textContent='Saved.';checkBuiltin()});
 $('sTest').addEventListener('click',async()=>{
-  readSettings();$('testOut').textContent='Testing…';
+  readSettings();$('testOut').textContent='Testing… (the built-in AI may need a few seconds to start)';
   try{const r=await askAI('Reply with only this JSON: {"ok":true}');pullJson(r);$('testOut').textContent='Works ✓'}
   catch(e){$('testOut').textContent='Failed: '+(e.message||e)}
 });
-$('provTag').addEventListener('click',()=>{$('settings').open=true;$('sProv').focus()});
+const openSettings=()=>{fillSettings();$('testOut').textContent='';try{$('settings').showModal()}catch(e){$('settings').setAttribute('open','')}};
+$('provTag').addEventListener('click',openSettings);
+$('sClose').addEventListener('click',()=>$('settings').close());
 fillSettings();
-if(!store.get('or-cfg',null)&&!DESKTOP)$('settings').open=true;
+if(!store.get('or-cfg',null)&&!DESKTOP)setTimeout(openSettings,300);
 checkBuiltin();
 
 // ---------- rating ----------
-const parts=[['skill','Skill'],['time','Time'],['money','Money'],['tools','Tools'],['risk','Risk']];
+const parts=[['skill','Skill','--c1'],['time','Time','--c2'],['money','Money','--c3'],['tools','Tools','--c4'],['risk','Risk','--c5']];
 const levels=['New to it','Some','Pro'];
 const examples=['Make a Roblox obby','Build a Pi desk gadget','Make a Steam game','Learn to juggle','Start a YouTube channel'];
-let level=1,hist=store.get('or-hist',[]);
-const sample={idea:'Make a Roblox game where you run a candy store',score:6,verdict:'Doable, but plan it',parts:{skill:6,time:7,money:2,tools:4,risk:5},why:'Core shop loop is simple. Saving data, shop UI and balancing take the most time.',aiTime:'2 weeks',realTime:'5 weeks',steps:['Make one shelf and one buy button','Add money that saves (DataStore)','Add 3 candies with prices','Test with a friend, then add more']};
+let level=1,hist=store.get('or-hist',[]),current=null;
+const sample={t:0,idea:'Make a Roblox game where you run a candy store',score:6,verdict:'Doable, but plan it',parts:{skill:6,time:7,money:2,tools:4,risk:5},why:'Core shop loop is simple. Saving data, shop UI and balancing take the most time.',aiTime:'2 weeks',realTime:'5 weeks',steps:['Make one shelf and one buy button','Add money that saves (DataStore)','Add 3 candies with prices','Test with a friend, then add more']};
+
+const scoreColor=n=>n<=3?'var(--easy)':n<=6?'var(--mid)':n<=8?'var(--hard)':'var(--brutal)';
+const scoreWord=n=>n<=3?'Easy':n<=6?'Medium':n<=8?'Hard':'Brutal';
 
 $('chips').innerHTML=examples.map(e=>`<button type="button">${esc(e)}</button>`).join('');
 $('chips').addEventListener('click',e=>{if(e.target.tagName==='BUTTON'){$('q').value=e.target.textContent;$('q').focus()}});
 function drawSeg(){$('seg').innerHTML=levels.map((l,i)=>`<button type="button" data-i="${i}" aria-pressed="${i===level}">${l}</button>`).join('')}
 $('seg').addEventListener('click',e=>{const b=e.target.closest('button');if(b){level=+b.dataset.i;drawSeg()}});
 drawSeg();
+$('newIdea').addEventListener('click',()=>{$('q').value='';$('err').textContent='';$('q').focus()});
 
 // Small models name or shape things in their own way: accept the common variants.
 function normSteps(r){
@@ -387,31 +437,80 @@ function normSteps(r){
   return v.map(x=>typeof x==='string'?x:(x&&[x.text,x.description,x.title,x.action,x.step,...Object.values(x)].find(y=>typeof y==='string'))||'')
           .map(x=>String(x).replace(/^\s*\d+[.)]\s*/,'').trim()).filter(Boolean).slice(0,6);
 }
+
 const clamp=n=>Math.max(1,Math.min(10,Math.round(+n)||1));
+
+// ---------- the chart ----------
+const CX=220,CY=212,R=158,R0=44; // values start at the hub edge, so small scores stay visible
+const ang=i=>(-90+i*72)*Math.PI/180;
+const rad=v=>R0+(R-R0)*v/10;
+const pt=(i,v)=>[CX+Math.cos(ang(i))*rad(v),CY+Math.sin(ang(i))*rad(v)];
+const vals=r=>parts.map(([k])=>clamp(r&&r.parts&&r.parts[k]));
+const poly=v=>v.map((x,i)=>pt(i,x).map(n=>n.toFixed(1)).join(',')).join(' ');
+let shown=[0,0,0,0,0],anim=0;
+function drawRadar(r,cmp){
+  const target=vals(r),from=shown.slice(),t0=performance.now(),col=scoreColor(r.score);
+  cancelAnimationFrame(anim);
+  const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const frame=now=>{
+    const k=reduce?1:Math.min(1,(now-t0)/550),e=1-(1-k)**3;
+    shown=from.map((f,i)=>f+(target[i]-f)*e);
+    paint(shown,r,col,cmp);
+    if(k<1)anim=requestAnimationFrame(frame);
+  };
+  anim=requestAnimationFrame(frame);
+}
+function paint(v,r,col,cmp){
+  let g='';
+  for(let ring=0;ring<=10;ring+=2.5)g+=`<polygon points="${poly([ring,ring,ring,ring,ring])}" style="fill:${ring===10?'var(--bg)':'none'};stroke:var(--line)" stroke-width="1.2"/>`;
+  parts.forEach((p,i)=>{const [x,y]=pt(i,10);g+=`<line x1="${CX}" y1="${CY}" x2="${x}" y2="${y}" style="stroke:var(--line)" stroke-width="1.2"/>`});
+  if(cmp)g+=`<polygon points="${poly(vals(cmp))}" style="fill:none;stroke:var(--soft)" stroke-width="2.5" stroke-dasharray="7 6" stroke-linejoin="round"/>`;
+  g+=`<polygon points="${poly(v)}" style="fill:${col};fill-opacity:.4;stroke:${col}" stroke-width="3.5" stroke-linejoin="round"/>`;
+  parts.forEach(([k,n,c],i)=>{
+    const [x,y]=pt(i,v[i]),[lx,ly]=pt(i,11.9);
+    g+=`<circle cx="${x}" cy="${y}" r="7" style="fill:var(${c});stroke:var(--panel)" stroke-width="2.5"/>`;
+    const anchor=Math.abs(lx-CX)<5?'middle':lx<CX?'end':'start';
+    g+=`<text x="${lx}" y="${ly+5}" text-anchor="${anchor}" font-size="15" font-weight="600">${n} <tspan style="fill:var(${c})" font-weight="800">${Math.round(v[i])}</tspan></text>`;
+  });
+  g+=`<circle cx="${CX}" cy="${CY}" r="${R0-4}" style="fill:var(--panel);stroke:${col}" stroke-width="4"/>`;
+  g+=`<text x="${CX}" y="${CY+10}" text-anchor="middle" font-size="38" font-weight="800">${esc(r.score)}</text>`;
+  g+=`<text x="${CX}" y="${CY+30}" text-anchor="middle" font-size="10" letter-spacing="1" style="fill:var(--soft)">${scoreWord(r.score).toUpperCase()}</text>`;
+  $('radar').innerHTML=g;
+}
+
 function show(r,isSample){
-  $('score').innerHTML=`${esc(r.score)}<small>/10</small>`;
-  $('verdict').textContent=r.verdict||'';
+  current=r;
+  r.steps=normSteps(r);
+  const cmp=hist.find(h=>String(h.t)===$('cmpSel').value&&h!==r);
+  drawRadar(r,cmp);
+  $('verdict').textContent=r.verdict||scoreWord(r.score);
   $('idea').textContent=`“${r.idea}”`;
-  $('bars').innerHTML=parts.map(([k,n])=>`<div class="bar"><span>${n}</span><div class="track"><div class="fill" data-w="${clamp(r.parts&&r.parts[k])*10}"></div></div><span>${esc(r.parts&&r.parts[k]!=null?r.parts[k]:'-')}</span></div>`).join('');
-  requestAnimationFrame(()=>document.querySelectorAll('.fill').forEach(f=>f.style.width=f.dataset.w+'%'));
+  $('legend').innerHTML=parts.map(([k,n,c])=>`<div style="background:var(${c})"><b>${esc(clamp(r.parts&&r.parts[k]))}</b><span>${n}</span></div>`).join('');
   $('why').textContent=r.why||'';
   $('tAi').textContent=r.aiTime||'?';$('tReal').textContent=r.realTime||'?';
-  const st=normSteps(r);
-  $('steps').innerHTML=st.length?st.map(s=>`<li>${esc(s)}</li>`).join(''):'<li>No steps this time. Press Rate it again.</li>';
-  $('note').textContent=isSample?'Sample result. Type your own idea and press Rate it.':`Rated for skill: ${levels[r.level!=null?r.level:1]} · ${r.by||''}. Time is a guess.`;
+  const cols=['--c1','--c2','--c3','--c4','--c5','--c1'];
+  $('steps').innerHTML=r.steps.length?r.steps.map((s,i)=>`<li><i style="background:var(${cols[i]})">${i+1}</i><span>${esc(s)}</span></li>`).join(''):'<li><i style="background:var(--c2)">?</i><span>No steps this time. Press Rate it again.</span></li>';
+  $('note').textContent=isSample?'Sample result. Type your own idea and press Rate it.':`Rated for skill: ${levels[r.level!=null?r.level:1]}${r.by?' · '+r.by:''}. Time is a guess.`;
+  drawHist();
 }
 function drawHist(){
   const s=[...hist].sort((a,b)=>a.score-b.score);
-  $('empty').style.display=s.length?'none':'';
-  $('list').innerHTML=s.map(h=>`<div class="row"><div class="s">${esc(h.score)}</div><div><div>${esc(h.idea)}</div><div class="mini"><i style="width:${clamp(h.score)*10}%"></i></div></div><div><button type="button" data-t="${esc(h.t)}" data-a="show">Show</button> <button type="button" data-t="${esc(h.t)}" data-a="del" aria-label="Remove">✕</button></div></div>`).join('');
+  $('empty').hidden=!!s.length;
+  $('list').innerHTML=s.map(h=>`<div class="item${current===h?' on':''}" data-t="${esc(h.t)}" tabindex="0" role="button"><div class="b" style="background:${scoreColor(h.score)}">${esc(h.score)}</div><div class="t">${esc(h.idea)}</div><button type="button" class="x" data-del="1" aria-label="Remove">✕</button></div>`).join('');
+  const keep=$('cmpSel').value;
+  $('cmpSel').innerHTML='<option value="">nothing</option>'+s.filter(h=>h!==current).map(h=>`<option value="${esc(h.t)}">${esc(h.score)} · ${esc(String(h.idea).slice(0,40))}</option>`).join('');
+  $('cmpSel').value=s.some(h=>String(h.t)===keep&&h!==current)?keep:'';
 }
-$('list').addEventListener('click',e=>{
-  const b=e.target.closest('button');if(!b)return;
-  const h=hist.find(x=>String(x.t)===b.dataset.t);if(!h)return;
-  if(b.dataset.a==='show'){show(h);window.scrollTo({top:0,behavior:'smooth'})}
-  else{hist=hist.filter(x=>x!==h);store.set('or-hist',hist.slice(-100));drawHist()}
-});
-show(sample,true);drawHist();
+function pick(el,del){
+  const h=hist.find(x=>String(x.t)===el.dataset.t);if(!h)return;
+  if(del){hist=hist.filter(x=>x!==h);store.set('or-hist',hist.slice(-200));if(current===h)show(sample,true);else drawHist()}
+  else show(h);
+}
+$('list').addEventListener('click',e=>{const it=e.target.closest('.item');if(it)pick(it,!!e.target.closest('[data-del]'))});
+$('list').addEventListener('keydown',e=>{const it=e.target.closest('.item');if(it&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pick(it,false)}});
+$('cmpSel').addEventListener('change',()=>{if(current)drawRadar(current,hist.find(h=>String(h.t)===$('cmpSel').value))});
+
+show(hist.length?[...hist].sort((a,b)=>b.t-a.t)[0]:sample,!hist.length);
 
 function buildPrompt(idea){
 return `You rate how hard an idea or project is for ONE person to do.
@@ -440,6 +539,7 @@ Answer with ONLY this JSON, nothing else:
 The "steps" list is required: always give exactly 4 short, concrete steps as plain strings.`;
 }
 
+
 $('f').addEventListener('submit',async e=>{
   e.preventDefault();
   const idea=$('q').value.trim();
@@ -449,6 +549,7 @@ $('f').addEventListener('submit',async e=>{
   try{
     const r=pullJson(await askAI(buildPrompt(idea)));
     if(r.score==null)throw new Error('The AI answer had no score. Try again.');
+    r.score=clamp(r.score);
     r.steps=normSteps(r);
     if(!r.steps.length){
       $('go').textContent='Getting steps…';
@@ -457,16 +558,16 @@ $('f').addEventListener('submit',async e=>{
         r.steps=normSteps(x);
       }catch(e){}
     }
-    r.score=clamp(r.score);
     r.idea=idea;r.level=level;r.t=Date.now();r.by=`${NAMES[cfg.prov]} ${cfg.model}`;
     r.realTime=stretch(r.aiTime);
-    show(r);hist.push(r);store.set('or-hist',hist.slice(-100));drawHist();
+    hist.push(r);store.set('or-hist',hist.slice(-200));show(r);
   }catch(err){
     let m=err&&err.message||String(err);
     if(/fetch|network|connect|refused/i.test(m)&&cfg.prov!=='anthropic'&&cfg.prov!=='builtin')m+='\nIs your AI server running? Check AI settings → Test connection.';
     $('err').textContent=m;
   }finally{clearInterval(tick);$('go').disabled=false;$('go').textContent='Rate it'}
 });
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey))$('f').requestSubmit()});
 
 function stretch(t){
   const m=String(t||'').match(/([\d.]+)\s*(?:-|to|–)?\s*([\d.]*)\s*([a-z]+)/i);
