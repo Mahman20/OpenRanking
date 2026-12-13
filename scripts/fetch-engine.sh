@@ -22,7 +22,8 @@ echo "Using $URL"
 TMP="$(mktemp -d)"
 curl -fsSL "$URL" -o "$TMP/pkg"
 case "$URL" in
-  *.zip) (cd "$TMP" && unzip -q pkg) ;;
+  *.zip) if command -v unzip >/dev/null; then (cd "$TMP" && unzip -q pkg)
+         else (cd "$TMP" && (python3 -m zipfile -e pkg . 2>/dev/null || python -m zipfile -e pkg .)); fi ;;
   *)     (cd "$TMP" && tar xzf pkg) ;;
 esac
 BIN=$(find "$TMP" -type f \( -name 'llama-server' -o -name 'llama-server.exe' \) | head -1)
