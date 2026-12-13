@@ -7,6 +7,7 @@
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0b0b0b);--ink:light-dark(#0b0b0b,#f2f2f2);--mint:#b8f5d0;--field:light-dark(#b8f5d0,#0b0b0b);--fieldink:light-dark(#0b0b0b,#b8f5d0);--line:light-dark(#e3e3e3,#2a2a2a);--soft:light-dark(#5c5c5c,#a8a8a8);--head:"Space Grotesk","Segoe UI",system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
 h1,h2,.num{font-family:var(--head);line-height:1.05;margin:0}
 button,textarea,select,input{font:inherit;font-size:16px;color:inherit}
@@ -21,6 +22,13 @@ header h1{font-size:clamp(32px,6vw,52px)}
 header p{margin:8px 0 0;color:var(--soft);max-width:60ch}
 #provTag{font-size:13px;border:1px solid var(--line);border-radius:999px;padding:4px 12px;background:none;min-height:32px}
 
+.setup{border:2px solid var(--ink);border-radius:12px;padding:16px;margin-bottom:18px;display:grid;gap:10px}
+.setup h2{font-size:22px}
+.setup p{margin:0;color:var(--soft)}
+.setup .act{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.setup button{background:var(--ink);color:var(--bg);border:0;font-weight:700;padding:8px 18px}
+.pbar{height:14px;border:2px solid var(--ink);border-radius:7px;overflow:hidden}
+.pbar i{display:block;height:100%;width:0;background:var(--ink);transition:width .25s}
 details.settings{border:2px solid var(--ink);border-radius:12px;margin-bottom:18px}
 details.settings summary{padding:12px 16px;cursor:pointer;font-weight:600}
 .sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;padding:0 16px 16px}
@@ -82,23 +90,32 @@ ol{margin:0;padding-left:20px}
 <button id="provTag" type="button" title="Change AI settings"></button>
 </header>
 
+<section class="setup" id="setup" hidden>
+<h2 id="setupTitle">Set up the built-in AI</h2>
+<p id="setupText">One-time download of the AI model (2.5 GB). After that it works offline, with nothing else to install.</p>
+<div class="pbar" id="pbar" hidden><i id="pfill"></i></div>
+<div class="act"><button type="button" id="dlBtn">Download AI model</button><span id="dlInfo" class="small"></span></div>
+</section>
+
 <details class="settings" id="settings">
 <summary>AI settings</summary>
 <div class="sgrid">
 <label>AI provider
 <select id="sProv">
+<option value="builtin" id="optBuiltin">Built-in AI (offline, no setup)</option>
 <option value="ollama">Ollama (local)</option>
 <option value="openai">OpenAI-style server (LM Studio, llama.cpp, OpenAI…)</option>
 <option value="anthropic">Claude (Anthropic API key)</option>
 </select>
 </label>
-<label>Server URL <input id="sUrl" spellcheck="false"></label>
-<label>Model <input id="sModel" spellcheck="false"></label>
+<label id="urlWrap">Server URL <input id="sUrl" spellcheck="false"></label>
+<label id="modelWrap">Model <input id="sModel" spellcheck="false"></label>
 <label id="keyWrap">API key <input id="sKey" type="password" spellcheck="false" placeholder="Not needed for local"></label>
 </div>
 <div class="srow">
 <button type="button" id="sSave">Save</button>
 <button type="button" id="sTest">Test connection</button>
+<button type="button" id="sRemove" hidden>Delete built-in model</button>
 <span id="testOut"></span>
 </div>
 </details>
@@ -146,13 +163,16 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
 // ---------- AI providers ----------
+const DESKTOP=!!(window.__TAURI__&&window.__TAURI__.core);
 const DEFAULTS={
+  builtin:{url:'',model:'Qwen3 4B',key:''},
   ollama:{url:'http://localhost:11434',model:'llama3.2',key:''},
   openai:{url:'http://localhost:1234/v1',model:'local-model',key:''},
   anthropic:{url:'https://api.anthropic.com',model:'claude-sonnet-5-5',key:''}
 };
-const NAMES={ollama:'Ollama',openai:'OpenAI-style',anthropic:'Claude'};
-let cfg=store.get('or-cfg',{prov:'ollama',...DEFAULTS.ollama});
+const NAMES={builtin:'Built-in',ollama:'Ollama',openai:'OpenAI-style',anthropic:'Claude'};
+let cfg=store.get('or-cfg',DESKTOP?{prov:'builtin',...DEFAULTS.builtin}:{prov:'ollama',...DEFAULTS.ollama});
+if(cfg.prov==='builtin'&&!DESKTOP)cfg={prov:'ollama',...DEFAULTS.ollama};
 
 // In the desktop app, use Tauri's HTTP (no CORS). In a plain browser, use fetch.
 const http=(...a)=>(window.__TAURI__&&window.__TAURI__.http?window.__TAURI__.http.fetch:fetch)(...a);
@@ -161,6 +181,12 @@ const trim=u=>String(u||'').replace(/\/+$/,'');
 async function askAI(prompt){
   const {prov,url,model,key}=cfg;
   let res,data;
+  if(prov==='builtin'){
+    await engineReady();
+    res=await http(`http://127.0.0.1:${PORT}/v1/chat/completions`,{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({temperature:0.2,max_tokens:700,response_format:{type:'json_object'},messages:[{role:'user',content:prompt}]})});
+    data=await readJson(res);return data.choices&&data.choices[0].message.content;
+  }
   if(prov==='ollama'){
     res=await http(trim(url)+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({model,stream:false,format:'json',options:{temperature:0.2},messages:[{role:'user',content:prompt}]})});
@@ -191,14 +217,82 @@ function pullJson(text){
   return JSON.parse(s.slice(a,b+1));
 }
 
+// ---------- built-in AI (desktop only) ----------
+const PORT=39281;
+const invoke=(c,a)=>window.__TAURI__.core.invoke(c,a);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+let enginePromise=null,downloading=false;
+const gb=b=>(b/1073741824).toFixed(2)+' GB';
+
+async function healthy(){
+  try{const r=await http(`http://127.0.0.1:${PORT}/health`);return r.ok}catch(e){return false}
+}
+function engineReady(){
+  if(!DESKTOP)return Promise.reject(new Error('Built-in AI only works in the desktop app.'));
+  if(!enginePromise)enginePromise=(async()=>{
+    const st=await invoke('ai_status');
+    if(!st.model_ready){showSetup();throw new Error('Download the AI model first (box at the top).')}
+    if(await healthy())return;
+    await invoke('start_engine');
+    for(let i=0;i<180;i++){ // up to 3 min while the model loads
+      if(await healthy())return;
+      const s=await invoke('ai_status');
+      if(!s.engine_running){const log=await invoke('engine_log');throw new Error('The AI engine stopped.\n'+log)}
+      await sleep(1000);
+    }
+    throw new Error('The AI engine took too long to start.');
+  })().catch(e=>{enginePromise=null;throw e});
+  return enginePromise;
+}
+function showSetup(){$('setup').hidden=false}
+async function checkBuiltin(){
+  if(!DESKTOP||cfg.prov!=='builtin'){$('setup').hidden=true;return}
+  const st=await invoke('ai_status');
+  if(!st.model_ready){showSetup();return}
+  $('setup').hidden=true;
+  $('provTag').textContent='AI: Built-in · starting…';
+  engineReady().then(()=>fillSettings()).catch(e=>{$('provTag').textContent='AI: Built-in · not running';$('err').textContent=e.message||String(e)});
+}
+if(DESKTOP){
+  window.__TAURI__.event.listen('model-progress',e=>{
+    const [done,total]=e.payload;
+    if(total){$('pfill').style.width=(done/total*100).toFixed(1)+'%';$('dlInfo').textContent=`${gb(done)} of ${gb(total)}`}
+    else $('dlInfo').textContent=gb(done);
+  });
+  $('dlBtn').addEventListener('click',async()=>{
+    if(downloading)return;downloading=true;
+    $('dlBtn').disabled=true;$('dlBtn').textContent='Downloading…';$('pbar').hidden=false;$('err').textContent='';
+    try{
+      await invoke('download_model');
+      $('setupTitle').textContent='AI model ready';$('setupText').textContent='Starting the AI. The first start takes a few seconds.';
+      $('dlInfo').textContent='';
+      await engineReady();
+      $('setup').hidden=true;fillSettings();
+    }catch(e){$('dlInfo').textContent=e.message||String(e);$('dlBtn').textContent='Try again'}
+    finally{downloading=false;$('dlBtn').disabled=false;if($('dlBtn').textContent==='Downloading…')$('dlBtn').textContent='Download AI model'}
+  });
+  $('sRemove').addEventListener('click',async()=>{
+    $('testOut').textContent='Deleting…';
+    try{await invoke('remove_model');enginePromise=null;$('testOut').textContent='Deleted. 2.5 GB freed.';checkBuiltin()}
+    catch(e){$('testOut').textContent='Failed: '+(e.message||e)}
+  });
+}else{
+  $('optBuiltin').remove();
+}
+
 // ---------- settings UI ----------
 function fillSettings(){
   $('sProv').value=cfg.prov;$('sUrl').value=cfg.url;$('sModel').value=cfg.model;$('sKey').value=cfg.key;
   $('provTag').textContent=`AI: ${NAMES[cfg.prov]} · ${cfg.model}`;
+  toggleFields($('sProv').value);
 }
-$('sProv').addEventListener('change',()=>{const p=$('sProv').value,d=DEFAULTS[p];$('sUrl').value=d.url;$('sModel').value=d.model;$('sKey').value=''});
+function toggleFields(p){
+  const b=p==='builtin';
+  $('urlWrap').hidden=b;$('modelWrap').hidden=b;$('keyWrap').hidden=b;$('sRemove').hidden=!b;
+}
+$('sProv').addEventListener('change',()=>{const p=$('sProv').value,d=DEFAULTS[p];$('sUrl').value=d.url;$('sModel').value=d.model;$('sKey').value='';toggleFields(p)});
 function readSettings(){cfg={prov:$('sProv').value,url:$('sUrl').value.trim(),model:$('sModel').value.trim(),key:$('sKey').value.trim()}}
-$('sSave').addEventListener('click',()=>{readSettings();store.set('or-cfg',cfg);fillSettings();$('testOut').textContent='Saved.'});
+$('sSave').addEventListener('click',()=>{readSettings();store.set('or-cfg',cfg);fillSettings();$('testOut').textContent='Saved.';checkBuiltin()});
 $('sTest').addEventListener('click',async()=>{
   readSettings();$('testOut').textContent='Testing…';
   try{const r=await askAI('Reply with only this JSON: {"ok":true}');pullJson(r);$('testOut').textContent='Works ✓'}
@@ -206,7 +300,8 @@ $('sTest').addEventListener('click',async()=>{
 });
 $('provTag').addEventListener('click',()=>{$('settings').open=true;$('sProv').focus()});
 fillSettings();
-if(!store.get('or-cfg',null))$('settings').open=true;
+if(!store.get('or-cfg',null)&&!DESKTOP)$('settings').open=true;
+checkBuiltin();
 
 // ---------- rating ----------
 const parts=[['skill','Skill'],['time','Time'],['money','Money'],['tools','Tools'],['risk','Risk']];
@@ -276,7 +371,8 @@ $('f').addEventListener('submit',async e=>{
   e.preventDefault();
   const idea=$('q').value.trim();
   if(!idea){$('err').textContent='Type an idea first.';return}
-  $('err').textContent='';$('go').disabled=true;$('go').textContent='Thinking…';
+  $('err').textContent='';$('go').disabled=true;
+  const t0=Date.now();const tick=setInterval(()=>{$('go').textContent=`Thinking… ${Math.round((Date.now()-t0)/1000)}s`},500);$('go').textContent='Thinking…';
   try{
     const r=pullJson(await askAI(buildPrompt(idea)));
     if(r.score==null)throw new Error('The AI answer had no score. Try again.');
@@ -286,9 +382,9 @@ $('f').addEventListener('submit',async e=>{
     show(r);hist.push(r);store.set('or-hist',hist.slice(-100));drawHist();
   }catch(err){
     let m=err&&err.message||String(err);
-    if(/fetch|network|connect|refused/i.test(m)&&cfg.prov!=='anthropic')m+='\nIs your AI server running? Check AI settings → Test connection.';
+    if(/fetch|network|connect|refused/i.test(m)&&cfg.prov!=='anthropic'&&cfg.prov!=='builtin')m+='\nIs your AI server running? Check AI settings → Test connection.';
     $('err').textContent=m;
-  }finally{$('go').disabled=false;$('go').textContent='Rate it'}
+  }finally{clearInterval(tick);$('go').disabled=false;$('go').textContent='Rate it'}
 });
 
 function stretch(t){

@@ -9,7 +9,9 @@ You get:
 - Four first steps
 - A saved list of your ideas, easiest first
 
-Works with **local AI** (Ollama, LM Studio, llama.cpp) or **Claude** with your own API key. No account, no server. Everything stays on your computer.
+**Built-in AI:** the desktop app has its own AI engine ([llama.cpp](https://github.com/ggml-org/llama.cpp)). On first start it downloads one model (Qwen3 4B, 2.5 GB, Apache 2.0). After that it runs offline, starting and stopping by itself. Nothing else to install.
+
+You can also use Ollama, LM Studio, any OpenAI-style server, or **Claude** with your own API key. No account, no server. Everything stays on your computer.
 
 ## Download
 
@@ -24,7 +26,10 @@ Linux AppImage: `chmod +x OpenRanking-Linux.AppImage` then run it.
 
 ## Pick an AI
 
-Open **AI settings** in the app.
+**Built-in (default):** press **Download AI model** once. Done. A rating takes about 10–60 seconds, depending on your CPU.
+To free the 2.5 GB later: AI settings → **Delete built-in model**.
+
+Want something else? Open **AI settings** in the app.
 
 ### Ollama (free, local)
 1. Install from [ollama.com](https://ollama.com)
@@ -71,9 +76,14 @@ Then:
 
 ```bash
 npm install
+bash scripts/fetch-engine.sh linux   # or: win   (gets llama-server into src-tauri/engine)
 npm run dev     # run the app
 npm run build   # make the installer in src-tauri/target/release/bundle
 ```
+
+## Update
+
+Download the newest installer from the links above and run it. It replaces the old version. Your ideas, settings and the AI model are kept.
 
 ## Make a release
 
