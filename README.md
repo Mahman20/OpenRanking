@@ -77,12 +77,9 @@ npm run build   # make the installer in src-tauri/target/release/bundle
 
 ## Make a release
 
-Push a version tag. GitHub Actions builds Windows and Linux and makes a Release:
-
-```bash
-git tag v1.0.0
-git push origin v1.0.0
-```
+Change `version` in `src-tauri/tauri.conf.json` (and `package.json`), then push to `main`.
+GitHub Actions builds Windows and Linux and puts the files in a Release named after the version.
+You can also start a build by hand: **Actions → Build and release → Run workflow**.
 
 ## How it works
 

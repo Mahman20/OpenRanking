@@ -1,9 +1,11 @@
 name: Build and release
 
-# Push a tag like v1.0.0 to build Windows + Linux apps and attach them to a GitHub Release.
+# Every push to main builds Windows + Linux apps and puts them in the GitHub Release
+# for the version in src-tauri/tauri.conf.json (e.g. v1.0.0). Bump the version for a new release.
+# You can also start it by hand: Actions tab -> "Build and release" -> Run workflow.
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -41,8 +43,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          tagName: ${{ github.ref_name }}
-          releaseName: "OpenRanking ${{ github.ref_name }}"
+          tagName: v__VERSION__
+          releaseName: "OpenRanking v__VERSION__"
           releaseBody: "Download the file for your system below. Windows: the -setup.exe. Linux: the .AppImage or .deb."
           releaseDraft: false
           prerelease: false
