@@ -59,8 +59,8 @@ aside{background:var(--side);border-right:1px solid var(--line);display:flex;fle
 </div>
 <button class="newb" id="newIdea" type="button">+ New idea</button>
 <div class="slabel"><span>Your ideas</span><span>easiest first</span></div>
-<div id="list"></div>
 <p id="empty">Rated ideas land here. Click one to see it again.</p>
+<div id="list"></div>
 <div class="foot">
 <button type="button" id="provTag" title="AI settings"><span class="dot" id="aiDot"></span><span id="provText">AI</span></button>
 <button type="button" id="topUpd" hidden>↻ Check for updates</button>
@@ -478,6 +478,24 @@ function paint(v,r,col,cmp){
   $('radar').innerHTML=g;
 }
 
+function showBlocked(idea,reason){
+  current=null;
+  cancelAnimationFrame(anim);shown=[0,0,0,0,0];
+  let g='';
+  for(let ring=0;ring<=10;ring+=2.5)g+=`<polygon points="${poly([ring,ring,ring,ring,ring])}" style="fill:${ring===10?'var(--bg)':'none'};stroke:var(--line)" stroke-width="1.2"/>`;
+  parts.forEach(([k,n],i)=>{const [lx,ly]=pt(i,11.9);const anchor=Math.abs(lx-CX)<5?'middle':lx<CX?'end':'start';g+=`<text x="${lx}" y="${ly+5}" text-anchor="${anchor}" font-size="15" font-weight="600" style="fill:var(--soft)">${n}</text>`});
+  g+=`<circle cx="${CX}" cy="${CY}" r="${R0-4}" style="fill:var(--panel);stroke:var(--soft)" stroke-width="4" stroke-dasharray="6 5"/>`;
+  g+=`<text x="${CX}" y="${CY+13}" text-anchor="middle" font-size="38" font-weight="800" style="fill:var(--soft)">?</text>`;
+  $('radar').innerHTML=g;
+  $('verdict').textContent="Can't rate this one";
+  $('idea').textContent=`“${idea}”`;
+  $('legend').innerHTML=parts.map(([k,n])=>`<div style="background:var(--line)"><b>–</b><span>${n}</span></div>`).join('');
+  $('why').textContent=reason||'The AI could not give this idea a fair score. Try wording it as something you want to make or do.';
+  $('tAi').textContent='–';$('tReal').textContent='–';
+  $('steps').innerHTML='<li><i style="background:var(--line)">!</i><span>Not saved to your list. Try another idea.</span></li>';
+  $('note').textContent='';
+  drawHist();
+}
 function show(r,isSample){
   current=r;
   r.steps=normSteps(r);
@@ -536,7 +554,10 @@ Idea: """${idea}"""
 
 Answer with ONLY this JSON, nothing else:
 {"score":n,"verdict":"3-5 word plain verdict","parts":{"skill":n,"time":n,"money":n,"tools":n,"risk":n},"why":"one or two short sentences on what makes it hard or easy","aiTime":"honest optimistic time like 3 days or 2 months","steps":["first step","second step","third step","fourth step"]}
-The "steps" list is required: always give exactly 4 short, concrete steps as plain strings.`;
+The "steps" list is required: always give exactly 4 short, concrete steps as plain strings.
+
+If you cannot rate it (it is meant to hurt people or is clearly illegal, it is impossible, or it is not an idea at all), do NOT give scores. Answer with ONLY:
+{"rateable":false,"reason":"one short, friendly sentence why"}`;
 }
 
 
@@ -548,7 +569,11 @@ $('f').addEventListener('submit',async e=>{
   const t0=Date.now();const tick=setInterval(()=>{$('go').textContent=`Thinking… ${Math.round((Date.now()-t0)/1000)}s`},500);$('go').textContent='Thinking…';
   try{
     const r=pullJson(await askAI(buildPrompt(idea)));
+    const no=r.rateable===false||String(r.rateable).toLowerCase()==='false';
+    const allOnes=r.parts&&parts.every(([k])=>+r.parts[k]===1)&&+r.score===1;
+    if(no||(r.score==null&&r.reason)){showBlocked(idea,r.reason);return}
     if(r.score==null)throw new Error('The AI answer had no score. Try again.');
+    if(allOnes&&/\bnot\b|can'?t|cannot|won'?t|unable|refuse/i.test(String(r.why||r.verdict||''))){showBlocked(idea,r.why||r.verdict);return}
     r.score=clamp(r.score);
     r.steps=normSteps(r);
     if(!r.steps.length){
